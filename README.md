@@ -82,13 +82,3 @@ The following values are from the output provided for this project. Class `1` is
 | XGBoost | 0.8021 | 0.5491 | 0.0807 | 0.1407 |
 
 Although accuracy is about 80%, recall is only about 7–8%: the models identify very few of the loans that default. The printed “Loss” values (0.2017 and 0.1979) are mean squared errors calculated from hard class predictions; they are not the models' training loss.
-
-## Known issues and how to address them
-
-1. **Defaults are largely missed.** The low recall and F1 make accuracy a misleading headline metric, especially when default and fully-paid classes are imbalanced. Inspect the class distribution and confusion matrix; tune the decision threshold using a validation set; consider class weighting or resampling on training data; and select models using recall, F1, or precision-recall AUC. Re-evaluate the final choice once on an untouched test set.
-2. **Preprocessing happens before the train/test split.** Imputation values, label-encoder classes, and scaling statistics are learned from the full dataset in `dataPRocess()`, before `Model_Training()` splits it. This leaks information from test data into training. Split the raw rows first, then fit preprocessing only on the training partition and apply those fitted transformations to validation, test, and external inputs. A scikit-learn `Pipeline` / `ColumnTransformer` can keep these steps together.
-3. **Label encoding gives categories arbitrary numeric order.** This can imply an unintended ordering, particularly for Logistic Regression. Prefer one-hot encoding for nominal categories, with an explicit policy for unseen categories at prediction time, and persist/reuse the fitted preprocessing pipeline.
-4. **The reported “Loss” label is ambiguous.** The code prints mean squared error under that label. Rename it to “Mean squared error” (or calculate and clearly label a probability-based loss such as log loss).
-5. **The example loan is hard-coded.** `external_input()` contains one sample, and `predict_external()` raises an error if it encounters an unseen category. Accept real input only after validating that it has the same feature schema as training and applying the exact fitted preprocessing steps.
-
-Until preprocessing leakage and the low default recall are addressed and re-tested, treat these predictions as a demonstration only—not as a basis for lending decisions.
