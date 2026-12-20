@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from sklearn.metrics import accuracy_score,precision_score,mean_squared_error
+from sklearn.metrics import accuracy_score,precision_score,mean_squared_error,f1_score,recall_score
 from sklearn.linear_model import LogisticRegression
 from xgboost import XGBClassifier
 from sklearn.preprocessing import LabelEncoder,StandardScaler
@@ -22,7 +22,7 @@ class LoanDefault:
         nums_col_rj=self.data_rj.select_dtypes(include=np.number).columns
         cat_col_ac=self.data_ac.select_dtypes(include=['object','str']).columns
         cat_col_rj=self.data_rj.select_dtypes(include=['object','str']).columns
-        self.data_ac[nums_col_ac]=self.data_ac[nums_col_ac].fillna(self.data_ac[nums_col_ac].median())
+        self.data_ac[self.nums_col_ac]=self.data_ac[self.nums_col_ac].fillna(self.data_ac[self.nums_col_ac].median())
         self.data_rj[nums_col_rj]=self.data_rj[nums_col_rj].fillna(self.data_rj[nums_col_rj].median())
         self.data_ac[cat_col_ac]=self.data_ac[cat_col_ac].fillna('UNKNOWN')
         self.data_rj[cat_col_rj]=self.data_rj[cat_col_rj].fillna('UNKNOWN')
@@ -53,7 +53,7 @@ class LoanDefault:
             self.encoders[col] = le
         
         self.scaler=StandardScaler()
-        self.data_ac[nums_col_ac]=self.scaler.fit_transform(self.data_ac[nums_col_ac])
+        self.data_ac[self.nums_col_ac]=self.scaler.fit_transform(self.data_ac[self.nums_col_ac])
         self.x=self.data_ac.drop(columns=['loan_status'])
         self.y=self.data_ac['loan_status']
         return self.x,self.y
@@ -65,21 +65,27 @@ class LoanDefault:
             "xgboost":XGBClassifier(eval_metric='logloss',random_state=42)
         }
         self.histories={}
+        self.models={}
         for name,model in configs.items():
             hist=model.fit(xtrain,ytrain)
             print(f"{name}model is trained")
             self.pred=model.predict(xtest)
+            self.models[name]=model
             self.histories[name]=hist
             self.histories[name]={
                 "Accuracy":accuracy_score(ytest,self.pred),
                 "precsion":precision_score(ytest,self.pred),
-                "meanSquared error":mean_squared_error(ytest,self.pred)
+                "meanSquared error":mean_squared_error(ytest,self.pred),
+                "f1Score":f1_score(ytest,self.pred),
+                "recallScore":recall_score(ytest,self.pred)
                 
             }
             print("\n", name)
             print("Accuracy:", self.histories[name]["Accuracy"])
             print("Precision:", self.histories[name]["precsion"])
             print("Loss:",self.histories[name]["meanSquared error"])
+            print("f1 score",self.histories[name]["f1Score"])
+            print("Recall",self.histories[name]["recallScore"])
         return self.histories
     def external_input(self):
         external_data = pd.DataFrame([{
@@ -140,4 +146,4 @@ if __name__=='__main__':
     plt.grid(True)
     plt.show()
     p=a.predict_external()
-    print(p)
+    
